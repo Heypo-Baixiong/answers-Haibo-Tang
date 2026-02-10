@@ -1,0 +1,162 @@
+i
+1. How many earthquakes are listed in the table?
+
+Command:
+tail -n +2 signif.txt.tsv | wc -l
+
+Answer:
+5958
+
+
+2. How many columns are in the table?
+
+Command:
+head -n 1 signif.txt.tsv | tr '\t' '\n' | wc -l
+
+Answer:
+47
+
+
+3. Use the cut command to create a new file that just has the data from the columns for YEAR, EQ_PRIMARY and COUNTRY.
+
+Command:
+cut -f1,9,10 signif.txt.tsv > Year_Mag_Country.tsv
+
+Answer:
+Created file Year_Mag_Country.tsv containing the YEAR, EQ_PRIMARY, and COUNTRY columns.
+
+
+4. EQ_PRIMARY is the assigned earthquake magnitude. With your new file 'Year_Mag_Country.tsv', sort the data based on the numeric value of the EQ_PRIMARY column, then list the lines for the top ten largest earthquakes.
+
+Command:
+sort -t $'\t' -k2,2nr Year_Mag_Country.tsv | head -n 10
+
+
+Answer:
+1960    9.5    CHILE
+1964    9.2    USA
+2004    9.1    INDONESIA
+2011    9.1    JAPAN
+1700    9.0    USA
+1952    9.0    RUSSIA
+1716    8.8    PERU
+1812    8.8    USA
+2010    8.8    CHILE
+1513    8.7    PERU
+
+5. How many unique countries are listed in the database?
+
+Command:
+cut -f3 Year_Mag_Country.tsv | tail -n +2 | sort | uniq | wc -l
+
+Answer:
+153
+
+
+6. Use the grep command to count how many earthquakes in the database are located in the USA or USA TERRITORY.
+
+Command:
+grep -E 'USA|USA TERRITORY' Year_Mag_Country.tsv | wc -l
+
+Answer:
+294
+
+
+7. Expanding on the previous exercise, refine your command sequence so that it only counts earthquakes in the USA and not ones in USA TERRITORY.
+
+Command:
+grep 'USA' Year_Mag_Country.tsv | grep -v 'USA TERRITORY' | wc -l
+
+Answer:
+255
+
+8. Compute the total number of earthquakes in each country and then display the top ten countries along with the number of earthquakes.
+
+Command:
+cut -f3 Year_Mag_Country.tsv | tail -n +2 | sort | uniq -c | sort -nr | head -n 10
+
+Answer:
+579 CHINA
+400 JAPAN
+365 IRAN
+363 INDONESIA
+324 ITALY
+319 TURKEY
+259 GREECE
+255 USA
+207 PHILIPPINES
+193 MEXICO
+
+>
+
+
+9. Create a shell script named countEq.sh that returns the total number of earthquakes for a given country, where the country is specified as the option when calling the script.
+
+Script (countEq.sh):
+#!/bin/bash
+# countEq.sh: count earthquakes for a given country (exact match in column 3)
+
+if [ -z "$1" ]; then
+  echo "usage: ./countEq.sh <COUNTRY>"
+  exit 1
+fi
+
+awk -F'\t' -v c="$1" 'NR>1 && $3==c {n++} END {print n+0}' Year_Mag_Country.tsv
+
+Example call (USA):
+./countEq.sh USA
+
+Output:
+255
+
+10. Create a shell script named countEq_getLargestEq.sh that returns both the total number of earthquakes AND the largest earthquake for a given country.
+
+Script (countEq_getLargestEq.sh):
+
+#!/bin/bash
+# countEq_getLargestEq.sh: count earthquakes AND find largest EQ_PRIMARY for a given country
+
+if [ -z "$1" ]; then
+  echo "Usage: ./countEq_getLargestEq.sh <COUNTRY>"
+  exit 1
+fi
+
+echo "Total Earthquakes:"
+awk -F'\t' -v c="$1" 'NR>1 && $3==c {n++} END {print n+0}' Year_Mag_Country.tsv
+
+echo "Largest EQ_PRIMARY:"
+awk -F'\t' -v c="$1" '
+NR>1 && $3==c && $2!=" " && $2!="" {
+  if ($2+0 > max) max=$2+0
+}
+END {
+  if (max=="") print "NA";
+  else print max
+}' Year_Mag_Country.tsv
+
+Example call:
+./countEq_getLargestEq.sh CHILE
+
+Output:
+Total Earthquakes:
+192
+Largest EQ_PRIMARY:
+9.5
+
+11. Compute the total number of earthquakes each year and then output a sorted list of the top ten years with the most earthquakes.
+
+Command:
+cut -f1 Year_Mag_Country.tsv | tail -n +2 | sort | uniq -c | sort -nr | head -n 10
+
+Answer:
+78 2004
+77 2008
+72 2003
+67 2007
+62 2010
+61 2006
+60 2009
+60 2005
+60 2002
+59 2011
+
